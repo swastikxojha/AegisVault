@@ -1,0 +1,7 @@
+#pii-redaction-dialog { width: min(900px, calc(100% - 24px)); max-height: 92vh; overflow: auto; }
+#pii-redaction-dialog form { display: grid; gap: 13px; }
+#pii-redaction-dialog fieldset { border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 8px; padding: 12px; }
+#pii-redaction-dialog .pii-types { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px 12px; }
+#pii-redaction-dialog .table-wrap { max-height: 34vh; overflow: auto; }
+#pii-redaction-dialog .table th { position: sticky; top: 0; background: white; }
+#pii-redaction-dialog [data-pii-create]:disabled { opacity: .55; cursor: not-allowed; }

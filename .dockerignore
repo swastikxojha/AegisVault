@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.integration-source
+data
+__pycache__
+*.pyc
+.pytest_cache
+tests
+redactor
+sbom.json

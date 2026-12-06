@@ -1,0 +1,72 @@
+services:
+  aegisvault:
+    build: .
+    environment:
+      AEGIS_HTTPS_ONLY: "1"
+      AEGIS_CLAMD_HOST: clamav
+      AEGIS_CLAMD_PORT: "3310"
+      AEGIS_CLAMAV_REQUIRED: "1"
+      AEGIS_REDACTOR_URL: http://redactor:8090
+      AEGIS_ADMIN_PASSWORD: ${AEGIS_ADMIN_PASSWORD:?Set AEGIS_ADMIN_PASSWORD in .env}
+      AEGIS_SECRET: ${AEGIS_SECRET:?Set AEGIS_SECRET in .env}
+    volumes: ["aegis-data:/var/lib/aegis"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    depends_on:
+      clamav:
+        condition: service_healthy
+      redactor:
+        condition: service_healthy
+  redactor:
+    build: ./redactor
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 2g
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:8443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data", "caddy-config:/config"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on: [aegisvault]
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes: ["clamav-data:/var/lib/clamav"]
+    healthcheck:
+      test: ["CMD-SHELL", "clamdscan --ping 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 2m
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run/clamav:uid=100,gid=101,mode=0755
+      - /run/lock:uid=100,gid=101,mode=0755
+      - /var/log/clamav:uid=100,gid=101,mode=0755
+    cap_drop: [ALL]
+    # ClamAV's init script updates the signature volume and starts its services as clamav.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: [no-new-privileges:true]
+volumes:
+  aegis-data:
+  clamav-data:
+  caddy-data:
+  caddy-config:
